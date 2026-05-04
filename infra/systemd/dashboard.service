@@ -1,0 +1,15 @@
+[Unit]
+Description=Upbit AI Trader Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/upbit-ai-trader
+EnvironmentFile=/opt/upbit-ai-trader/.env
+ExecStart=/opt/upbit-ai-trader/.venv/bin/streamlit run interfaces/streamlit_dashboard/app.py --server.address=0.0.0.0
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

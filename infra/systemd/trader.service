@@ -1,0 +1,15 @@
+[Unit]
+Description=Upbit AI Trader
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/upbit-ai-trader
+EnvironmentFile=/opt/upbit-ai-trader/.env
+ExecStart=/opt/upbit-ai-trader/.venv/bin/python -m core.main
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
