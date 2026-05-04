@@ -1,14 +1,17 @@
 # Upbit AI Trader
 
-Production-oriented scaffold for a self-adaptive Upbit crypto trading system.
+Production-oriented scaffold for a self-adaptive Upbit + Kiwoom multi-asset trading system.
 
 This repository implements the first safe slice of the architecture:
 
 - rule-based Phase 0 baseline
 - Phase 1 hybrid decision engine with ML abstention and rule confirmation
+- multi-asset allocation across Upbit crypto and Kiwoom domestic stocks
+- Kiwoom REST adapter with explicit TR path configuration
 - risk manager with drawdown kill switch
 - async Upbit client and order manager in dry-run-first mode
 - Redis control bus for Telegram/dashboard commands
+- cash transfer recommendation queue with manual approval
 - Transformer inference/training scaffolding and promotion gates
 - pytest coverage for the safety-critical strategy paths
 
@@ -38,9 +41,34 @@ Optional ML dependencies are separated because PyTorch/MLflow are large:
 
 ```powershell
 python -m core.main
+python -m core.multi_asset_main
 streamlit run interfaces/streamlit_dashboard/app.py
 python -m interfaces.telegram_bot.command_handlers
 ```
+
+For local Windows use, double-click:
+
+```text
+scripts/run_dashboard.bat
+```
+
+## Kiwoom Notes
+
+Kiwoom REST API requires a Kiwoom account, API service application, allowed IP
+registration, App Key and App Secret. Configure Kiwoom TR endpoint paths from
+the official API Guide in `.env` before live use.
+
+Kiwoom OpenAPI+ is OCX/ActiveX based and therefore Windows GUI oriented. The
+Linux/AWS path should use Kiwoom REST where available; overseas-stock trading is
+kept behind a disabled gateway until a verified Kiwoom endpoint or Windows
+gateway is configured.
+
+## Cash Movement
+
+The program can recommend moving cash between Upbit and Kiwoom when venue scores
+diverge, but it does not automatically initiate bank, securities, or exchange
+transfers. Recommendations are written to `transfer_recommendations` for manual
+review in the dashboard.
 
 ## Phased Rollout
 

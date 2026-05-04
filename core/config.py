@@ -26,10 +26,32 @@ class UpbitConfig:
     access_key: str
     secret_key: str
     market: str = "KRW-BTC"
+    markets: tuple[str, ...] = ("KRW-BTC", "KRW-ETH")
     api_base: str = "https://api.upbit.com"
     websocket_url: str = "wss://api.upbit.com/websocket/v1"
     request_timeout_seconds: float = 5.0
     rate_limit_per_second: int = 8
+
+
+@dataclass(frozen=True)
+class KiwoomConfig:
+    """Kiwoom REST/OpenAPI settings for domestic and overseas stock adapters."""
+
+    enabled: bool
+    app_key: str
+    secret_key: str
+    account_no: str
+    api_base: str = "https://api.kiwoom.com"
+    mock_api_base: str = "https://mockapi.kiwoom.com"
+    use_mock: bool = True
+    request_timeout_seconds: float = 5.0
+    rate_limit_per_second: int = 5
+    domestic_quote_path: str | None = None
+    domestic_balance_path: str | None = None
+    domestic_order_path: str | None = None
+    overseas_enabled: bool = False
+    overseas_api_base: str | None = None
+    windows_gateway_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -57,6 +79,22 @@ class ModelConfig:
 
 
 @dataclass(frozen=True)
+class AllocationConfig:
+    """Portfolio-level allocation limits for conservative multi-asset management."""
+
+    enabled: bool = True
+    rebalance_interval_seconds: int = 900
+    max_crypto_pct: Decimal = Decimal("0.35")
+    max_domestic_stock_pct: Decimal = Decimal("0.45")
+    max_overseas_stock_pct: Decimal = Decimal("0.35")
+    max_single_asset_pct: Decimal = Decimal("0.20")
+    min_cash_pct: Decimal = Decimal("0.10")
+    min_signal_confidence: float = 0.60
+    rebalance_band_pct: Decimal = Decimal("0.03")
+    transfer_recommendation_threshold_krw: Decimal = Decimal("100000")
+
+
+@dataclass(frozen=True)
 class AppConfig:
     """Top-level app configuration loaded once at process startup."""
 
@@ -66,8 +104,10 @@ class AppConfig:
     redis_url: str
     database_path: Path
     upbit: UpbitConfig
+    kiwoom: KiwoomConfig
     risk: RiskConfig
     model: ModelConfig
+    allocation: AllocationConfig
     telegram_bot_token: str | None
     telegram_allowed_chat_ids: frozenset[int]
 
@@ -94,8 +134,28 @@ def load_config(env_file: str | Path | None = ".env") -> AppConfig:
             access_key=os.getenv("UPBIT_ACCESS_KEY", ""),
             secret_key=os.getenv("UPBIT_SECRET_KEY", ""),
             market=os.getenv("UPBIT_MARKET", "KRW-BTC"),
+            markets=tuple(
+                item.strip()
+                for item in os.getenv("UPBIT_MARKETS", "KRW-BTC,KRW-ETH").split(",")
+                if item.strip()
+            ),
             api_base=os.getenv("UPBIT_API_BASE", "https://api.upbit.com"),
             websocket_url=os.getenv("UPBIT_WS_URL", "wss://api.upbit.com/websocket/v1"),
+        ),
+        kiwoom=KiwoomConfig(
+            enabled=_bool_env("KIWOOM_ENABLED", False),
+            app_key=os.getenv("KIWOOM_APP_KEY", ""),
+            secret_key=os.getenv("KIWOOM_SECRET_KEY", ""),
+            account_no=os.getenv("KIWOOM_ACCOUNT_NO", ""),
+            api_base=os.getenv("KIWOOM_API_BASE", "https://api.kiwoom.com"),
+            mock_api_base=os.getenv("KIWOOM_MOCK_API_BASE", "https://mockapi.kiwoom.com"),
+            use_mock=_bool_env("KIWOOM_USE_MOCK", True),
+            domestic_quote_path=os.getenv("KIWOOM_DOMESTIC_QUOTE_PATH") or None,
+            domestic_balance_path=os.getenv("KIWOOM_DOMESTIC_BALANCE_PATH") or None,
+            domestic_order_path=os.getenv("KIWOOM_DOMESTIC_ORDER_PATH") or None,
+            overseas_enabled=_bool_env("KIWOOM_OVERSEAS_ENABLED", False),
+            overseas_api_base=os.getenv("KIWOOM_OVERSEAS_API_BASE") or None,
+            windows_gateway_url=os.getenv("KIWOOM_WINDOWS_GATEWAY_URL") or None,
         ),
         risk=RiskConfig(
             max_position_pct=_decimal_env("MAX_POSITION_PCT", "0.30"),
@@ -108,6 +168,20 @@ def load_config(env_file: str | Path | None = ".env") -> AppConfig:
             model_path=os.getenv("MODEL_PATH") or None,
             registry_dir=Path(os.getenv("MODEL_REGISTRY_DIR", "models/registry")),
             confidence_threshold=float(os.getenv("CONFIDENCE_THRESHOLD", "0.65")),
+        ),
+        allocation=AllocationConfig(
+            enabled=_bool_env("ALLOCATION_ENABLED", True),
+            rebalance_interval_seconds=int(os.getenv("REBALANCE_INTERVAL_SECONDS", "900")),
+            max_crypto_pct=_decimal_env("MAX_CRYPTO_PCT", "0.35"),
+            max_domestic_stock_pct=_decimal_env("MAX_DOMESTIC_STOCK_PCT", "0.45"),
+            max_overseas_stock_pct=_decimal_env("MAX_OVERSEAS_STOCK_PCT", "0.35"),
+            max_single_asset_pct=_decimal_env("MAX_SINGLE_ASSET_PCT", "0.20"),
+            min_cash_pct=_decimal_env("MIN_CASH_PCT", "0.10"),
+            min_signal_confidence=float(os.getenv("MIN_SIGNAL_CONFIDENCE", "0.60")),
+            rebalance_band_pct=_decimal_env("REBALANCE_BAND_PCT", "0.03"),
+            transfer_recommendation_threshold_krw=_decimal_env(
+                "TRANSFER_RECOMMENDATION_THRESHOLD_KRW", "100000"
+            ),
         ),
         telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN") or None,
         telegram_allowed_chat_ids=allowed_chat_ids,
