@@ -42,6 +42,47 @@ streamlit run interfaces/streamlit_dashboard/app.py
 python -m interfaces.telegram_bot.command_handlers
 ```
 
+## Multi-Venue Asset Management
+
+Beyond single-market Upbit trading, `core/venues` and `core/allocation` manage
+capital across crypto and equities under one base currency (KRW):
+
+- `core/venues`: a `Broker` interface with adapters for Upbit crypto
+  (`UpbitBroker`) and Korea Investment & Securities equities — domestic/KRW
+  (`KisDomesticBroker`) and overseas/US-USD (`KisOverseasBroker`). A
+  `PaperBroker` simulates fills for dry-run and tests, and a trading calendar
+  gates equity orders to weekday cash sessions (crypto trades 24/7).
+- `core/allocation`: `SignalRiskBudgetAllocator` turns per-venue signals into
+  long-only target weights (risk-budget tilt, per-class/venue caps);
+  `MultiVenuePortfolioManager` values every venue in the base currency via
+  `FxConverter` and rebalances open venues toward target with a drift band;
+  `AssetManager` runs allocate -> rebalance cycles with a portfolio-wide kill
+  switch.
+
+Execution is dry-run-first: adapters use live market data but simulate fills
+through an internal paper book until `dry_run=False` and credentials are set.
+
+```python
+from decimal import Decimal
+
+from core.allocation.allocator import SignalRiskBudgetAllocator
+from core.allocation.fx import FxConverter
+from core.allocation.portfolio_manager import MultiVenuePortfolioManager, Venue
+from core.venues.base import AssetClass
+from core.venues.paper_broker import PaperBroker
+
+crypto = PaperBroker("upbit", AssetClass.CRYPTO, "KRW", Decimal("1000000"))
+crypto.set_price("KRW-BTC", Decimal("50000000"))
+us = PaperBroker("kis_us", AssetClass.US_STOCK, "USD", Decimal("1000"))
+us.set_price("AAPL", Decimal("200"))
+
+manager = MultiVenuePortfolioManager(
+    [Venue(crypto, "KRW-BTC"), Venue(us, "AAPL")],
+    FxConverter("KRW", {"USD": Decimal("1300")}),
+)
+allocator = SignalRiskBudgetAllocator()
+```
+
 ## Phased Rollout
 
 1. Run Phase 0.5 in dry-run or tiny capital mode using rules, risk checks, and
