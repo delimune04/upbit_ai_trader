@@ -228,7 +228,7 @@ class HybridDecisionEngine:
             cash_krw=getattr(portfolio, "cash_krw", None),
             equity_krw=getattr(portfolio, "equity_krw", None),
         )
-        return float(np.clip(capped, 0.0, 0.30))
+        return float(np.clip(capped, 0.0, float(self.risk.config.max_position_pct)))
 
     def _dynamic_threshold(self) -> float:
         if len(self._recent_outcomes) < 10:

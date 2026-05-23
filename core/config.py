@@ -103,6 +103,7 @@ def load_config(env_file: str | Path | None = ".env") -> AppConfig:
             max_total_drawdown=_decimal_env("MAX_TOTAL_DRAWDOWN", "0.10"),
             min_order_krw=_decimal_env("MIN_ORDER_KRW", "5000"),
             fee_rate=_decimal_env("FEE_RATE", "0.0005"),
+            max_api_errors_per_minute=int(os.getenv("MAX_API_ERRORS_PER_MINUTE", "10")),
         ),
         model=ModelConfig(
             model_path=os.getenv("MODEL_PATH") or None,

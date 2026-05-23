@@ -36,7 +36,7 @@ if _TORCH_AVAILABLE:
             pe[:, 1::2] = torch.cos(position * div_term[: pe[:, 1::2].shape[1]])
             self.register_buffer("pe", pe.unsqueeze(0))
 
-        def forward(self, x: "torch.Tensor") -> "torch.Tensor":
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
             return x + self.pe[:, : x.size(1)]
 
     class TransformerDirectionPredictor(nn.Module):
@@ -66,7 +66,7 @@ if _TORCH_AVAILABLE:
             self.norm = nn.LayerNorm(d_model)
             self.head = nn.Linear(d_model, 2)
 
-        def forward(self, x: "torch.Tensor") -> tuple["torch.Tensor", "torch.Tensor"]:
+        def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
             h = self.input_proj(x)
             h = self.pos_encoder(h)
             h = self.encoder(h)
@@ -78,8 +78,8 @@ if _TORCH_AVAILABLE:
 
         @staticmethod
         def gaussian_nll_loss(
-            mu: "torch.Tensor", log_var: "torch.Tensor", target: "torch.Tensor"
-        ) -> "torch.Tensor":
+            mu: torch.Tensor, log_var: torch.Tensor, target: torch.Tensor
+        ) -> torch.Tensor:
             """Mean Gaussian negative log-likelihood for heteroscedastic regression."""
 
             precision = torch.exp(-log_var)
@@ -92,7 +92,7 @@ else:  # pragma: no cover - exercised only when torch is absent
             raise RuntimeError("PyTorch is required for TransformerDirectionPredictor")
 
 
-def script_and_save(model: "TransformerDirectionPredictor", output_path: str | Path) -> Path:
+def script_and_save(model: TransformerDirectionPredictor, output_path: str | Path) -> Path:
     """TorchScript a trained model and persist it; production loads only scripted artifacts."""
 
     if not _TORCH_AVAILABLE:

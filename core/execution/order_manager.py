@@ -50,7 +50,9 @@ class OrderManager:
 
     async def _enter_long(self, signal: TradeSignal, last_price_krw: Decimal) -> ExecutionResult:
         notional = self.portfolio.equity_krw * Decimal(str(signal.size_pct))
-        notional = min(notional, self.portfolio.cash_krw)
+        # Reserve the taker fee so gross + fee never exceeds available cash.
+        affordable = self.portfolio.cash_krw / (Decimal("1") + self.risk.config.fee_rate)
+        notional = min(notional, affordable)
         if not self.risk.validate_order_notional(notional):
             return ExecutionResult(False, self.dry_run, "below_min_order")
 
