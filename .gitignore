@@ -17,11 +17,11 @@ dist/
 build/
 *.egg-info/
 
-data/
-logs/
-models/
-reports/
-mlruns/
+/data/
+/logs/
+/models/
+/reports/
+/mlruns/
 *.sqlite
 *.sqlite3
 *.db
